@@ -7,6 +7,7 @@ import api from "./configs/api";
 
 // Early load on first paint
 import Home from "./pages/Home";
+import NotFound from "./pages/NotFound";
 
 // Lazy load when user navigates there
 const Layout = lazy(() => import("./pages/Layout"));
@@ -73,6 +74,7 @@ const App = () => {
             <Route path="builder/:resumeId" element={<ResumeBuilder />} />
           </Route>
           <Route path="view/:resumeId" element={<Preview />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
     </>
