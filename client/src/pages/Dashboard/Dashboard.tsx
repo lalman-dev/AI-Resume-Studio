@@ -18,7 +18,6 @@ import EditResumeModal from "./EditResumeModal";
 import { useAppSelector } from "../../app/hooks";
 import api from "../../configs/api";
 import toast from "react-hot-toast";
-import pdfToText from "react-pdftotext";
 import { handleAxiosError } from "../../utils/errorHandler";
 const SkeletonCard = () => (
   <div className="resume-tile" style={{ height: 282, background: "#eeece5" }} />
@@ -86,6 +85,8 @@ const Dashboard = () => {
         toast.error("Please upload a resume first");
         return;
       }
+      // Loaded on demand: pdf.js is the largest dependency and only this action needs it.
+      const { default: pdfToText } = await import("react-pdftotext");
       const resumeText = await pdfToText(resume);
       const { data } = await api.post("/api/ai/upload-resume", {
         title,
