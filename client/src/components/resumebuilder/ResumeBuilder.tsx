@@ -35,7 +35,7 @@ const emptyResume: ResumeData = {
   project: [],
   skills: [],
   template: "classic",
-  accent_color: "#294b3b",
+  accent_color: "#56392d",
   public: false,
   createdAt: "",
   updatedAt: "",

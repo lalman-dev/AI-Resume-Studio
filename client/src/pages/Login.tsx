@@ -48,7 +48,7 @@ const Login = () => {
         <Link to="/" className="brand-lockup" style={{ color: "#f8f6ee" }}>
           <span
             className="brand-mark"
-            style={{ background: "#d6e2a7", color: "#294b3b" }}
+            style={{ background: "#c8ad7d", color: "#56392d" }}
           >
             R.
           </span>

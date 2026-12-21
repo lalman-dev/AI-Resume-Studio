@@ -1,3 +1,4 @@
+import "./footer.css";
 import { Link } from "react-router-dom";
 const Footer = () => (
   <footer id="contact" className="site-footer">
@@ -33,7 +34,17 @@ const Footer = () => (
       </div>
     </div>
     <div className="footer-bottom">
-      © {new Date().getFullYear()} Resume Studio. Built for the next chapter.
+      <span className="footer-copyright">
+        © {new Date().getFullYear()} AI Resume Studio. All rights reserved.
+      </span>
+      <span className="footer-credit">
+        Made with <span className="footer-tech">React</span>,{" "}
+        <span className="footer-tech">TypeScript</span> &amp;{" "}
+        <span className="footer-tech">Node.js</span> by{" "}
+        <a href="https://lalman.dev" target="_blank" rel="noreferrer">
+          Lalman
+        </a>
+      </span>
     </div>
   </footer>
 );
