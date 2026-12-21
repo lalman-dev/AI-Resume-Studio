@@ -1,14 +1,13 @@
 export interface PersonalInfo {
-  full_name: string;
-  email: string;
-  phone: string;
-  location: string;
-  linkedin: string;
-  website: string;
-  profession: string;
-  image: string;
+  full_name?: string;
+  email?: string;
+  phone?: string;
+  location?: string;
+  linkedin?: string;
+  website?: string;
+  profession?: string;
+  image?: string | File;
 }
-
 export interface Experience {
   company: string;
   position: string;
@@ -16,25 +15,23 @@ export interface Experience {
   end_date: string;
   description: string;
   is_current: boolean;
-  _id: string;
+  _id?: string;
 }
-
 export interface Education {
   institution: string;
   degree: string;
   field: string;
   graduation_date: string;
   gpa: string;
-  _id: string;
+  _id?: string;
 }
-
 export interface Project {
   name: string;
   type: string;
   description: string;
-  _id: string;
+  link?: string;
+  _id?: string;
 }
-
 export interface Resume {
   personal_info: PersonalInfo;
   _id: string;
@@ -51,15 +48,14 @@ export interface Resume {
   updatedAt: string;
   createdAt: string;
 }
-
 export interface ResumeData {
   _id: string;
   title: string;
-  personal_info: any;
+  personal_info: PersonalInfo;
   professional_summary: string;
-  experience: any[];
-  education: any[];
-  project: any[];
+  experience: Experience[];
+  education: Education[];
+  project: Project[];
   skills: string[];
   template: "classic" | "modern" | "minimal" | "minimal-image";
   accent_color: string;

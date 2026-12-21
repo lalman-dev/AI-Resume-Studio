@@ -1,257 +1,213 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowUpRight, Menu, X, Sparkles } from "lucide-react";
 import { useAppSelector } from "../../app/hooks";
-import Logo from "../logo";
 
-const NAV_LINKS = [
-  { label: "Home", href: "#" },
-  { label: "Feature", href: "#feature" },
-  { label: "Testimonial", href: "#testimonial" },
-  { label: "Contact", href: "#contact" },
-];
-
-const STATS = [
-  { value: "10k+", label: "Resumes created" },
-  { value: "4 min", label: "Avg. build time" },
-  { value: "Free", label: "No credit card" },
-];
+const Brand = () => (
+  <Link to="/" className="brand-lockup" aria-label="Resume Studio home">
+    <span className="brand-mark">R.</span>
+    <span>
+      resume studio<span className="brand-sub">career, composed</span>
+    </span>
+  </Link>
+);
 
 const Hero = () => {
   const { user } = useAppSelector((state) => state.auth);
   const [menuOpen, setMenuOpen] = useState(false);
-
+  const links = [
+    { label: "The approach", href: "#approach" },
+    { label: "Capabilities", href: "#feature" },
+    { label: "Stories", href: "#testimonial" },
+  ];
   return (
-    <main
-      className="relative isolate flex flex-col items-center min-h-screen text-gray-800 overflow-hidden"
-      style={{
-        backgroundColor: "#F5F7FA",
-        backgroundImage: `
-          linear-gradient(to right, #dde3ec 1px, transparent 1px),
-          linear-gradient(to bottom, #dde3ec 1px, transparent 1px)
-        `,
-        backgroundSize: "28px 28px",
-      }}
-    >
-      {/* vignette */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0"
-        style={{
-          background:
-            "radial-gradient(ellipse 90% 65% at 50% 25%, rgba(245,247,250,0.93) 0%, transparent 100%)",
-        }}
-      />
-
-      {/* Bottom fade */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 left-0 right-0 z-0 h-48"
-        style={{
-          background:
-            "linear-gradient(to bottom, transparent 0%, #F5F7FA 100%)",
-        }}
-      />
-
-      {/* ── Navbar ── */}
-      <nav className="relative z-10 flex items-center justify-between w-full px-6 md:px-12 lg:px-20 py-4 border-b border-black/5">
-        {/* Logo */}
-        <Link to="/" aria-label="AI Resume Studio home">
-          <Logo variant="dark" size="sm" />
-        </Link>
-
-        {/* Desktop nav links */}
-        <ul className="hidden md:flex items-center gap-8">
-          {NAV_LINKS.map(({ label, href }) => (
-            <li key={label}>
-              <a
-                href={href}
-                className="text-sm font-medium text-gray-500 hover:text-gray-900 transition-colors duration-200"
-              >
-                {label}
-              </a>
-            </li>
+    <main className="site-shell">
+      <nav className="site-nav">
+        <Brand />
+        <div className="nav-links">
+          {links.map((l) => (
+            <a key={l.href} href={l.href}>
+              {l.label}
+            </a>
           ))}
-        </ul>
-
-        {/* Desktop CTA buttons */}
-        <div className="hidden md:flex items-center gap-3">
-          {!user && (
-            <Link
-              to="/app?state=login"
-              className="px-5 py-2 rounded-full border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:border-gray-400 hover:text-gray-900 transition-all duration-200"
-            >
-              Login
+        </div>
+        <div className="nav-actions">
+          {user ? (
+            <Link className="button-primary" to="/app">
+              Open workspace <ArrowUpRight size={14} />
             </Link>
-          )}
-          {!user && (
-            <Link
-              to="/app?state=register"
-              className="px-5 py-2 rounded-full bg-[#1a1a18] text-white text-sm font-medium hover:bg-[#2d2d2b] transition-all duration-200"
-            >
-              Get Started
-            </Link>
-          )}
-          {user && (
-            <Link
-              to="/app"
-              className="px-5 py-2 rounded-full bg-[#1a1a18] text-white text-sm font-medium hover:bg-[#2d2d2b] transition-all duration-200"
-            >
-              Dashboard
-            </Link>
+          ) : (
+            <>
+              <Link className="button-secondary" to="/app?state=login">
+                Sign in
+              </Link>
+              <Link className="button-primary" to="/app?state=register">
+                Start building <ArrowUpRight size={14} />
+              </Link>
+            </>
           )}
         </div>
-
-        {/* hamburger */}
         <button
-          aria-label="Open menu"
-          className="md:hidden p-1 text-gray-600 hover:text-gray-900 transition-colors"
-          onClick={() => setMenuOpen(true)}
+          className="mobile-menu"
+          aria-label="Toggle navigation"
+          onClick={() => setMenuOpen((v) => !v)}
         >
-          <Menu className="w-5 h-5" />
+          {menuOpen ? <X /> : <Menu />}
         </button>
       </nav>
-
-      {/* ── Mobile menu ── */}
       <AnimatePresence>
         {menuOpen && (
           <motion.div
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
-            className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-8 bg-white/90 backdrop-blur-md md:hidden"
+            exit={{ opacity: 0 }}
+            className="mobile-nav-panel"
+            style={{
+              padding: "22px",
+              background: "#fffefa",
+              display: "grid",
+              gap: 18,
+            }}
           >
-            {NAV_LINKS.map(({ label, href }) => (
-              <a
-                key={label}
-                href={href}
-                onClick={() => setMenuOpen(false)}
-                className="text-lg font-medium text-gray-700 hover:text-gray-900 transition-colors"
-              >
-                {label}
+            {links.map((l) => (
+              <a key={l.href} href={l.href} onClick={() => setMenuOpen(false)}>
+                {l.label}
               </a>
             ))}
-
-            <div className="flex flex-col items-center gap-3 mt-2 w-full px-12">
-              {!user && (
-                <Link
-                  to="/app?state=register"
-                  onClick={() => setMenuOpen(false)}
-                  className="w-full text-center px-6 py-3 rounded-full bg-[#1a1a18] text-white text-sm font-medium"
-                >
-                  Get Started
-                </Link>
-              )}
-              {!user && (
-                <Link
-                  to="/app?state=login"
-                  onClick={() => setMenuOpen(false)}
-                  className="w-full text-center px-6 py-3 rounded-full border border-gray-300 text-sm font-medium text-gray-700"
-                >
-                  Login
-                </Link>
-              )}
-              {user && (
-                <Link
-                  to="/app"
-                  onClick={() => setMenuOpen(false)}
-                  className="w-full text-center px-6 py-3 rounded-full bg-[#1a1a18] text-white text-sm font-medium"
-                >
-                  Dashboard
-                </Link>
-              )}
-            </div>
-
-            <button
-              aria-label="Close menu"
-              onClick={() => setMenuOpen(false)}
-              className="absolute top-5 right-6 p-1 text-gray-500 hover:text-gray-900 transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            <Link to="/app?state=register" className="button-primary">
+              Start building
+            </Link>
           </motion.div>
         )}
       </AnimatePresence>
-
-      {/* ── Hero body ── */}
-      <section className="relative z-10 flex flex-col items-center text-center px-6 mt-20 md:mt-28 max-w-3xl mx-auto w-full">
-        {/* Badge */}
+      <section className="hero-editorial">
         <motion.div
-          initial={{ opacity: 0, y: -10 }}
+          className="hero-copy"
+          initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, ease: "easeOut" }}
-          className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-gray-200 bg-white/80 backdrop-blur-sm text-xs font-medium text-gray-500 mb-8 shadow-sm"
+          transition={{ duration: 0.7 }}
         >
-          <span className="w-2 h-2 rounded-full bg-blue-500" />
-          Powered by OpenAI
-        </motion.div>
-
-        {/* Headline */}
-        <motion.h1
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1, ease: "easeOut" }}
-          className="font-serif text-4xl md:text-5xl lg:text-[56px] font-bold text-[#1a1a18] leading-[1.12] tracking-tight mb-5"
-        >
-          Get your dream job with{" "}
-          <span className="text-blue-600">AI Powered Resume</span>
-        </motion.h1>
-
-        {/* Subheading */}
-        <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.2, ease: "easeOut" }}
-          className="text-base md:text-lg text-gray-500 leading-relaxed max-w-md mb-10"
-        >
-          Create, edit, download or share your resume in minutes. <br />
-          No design skills needed.
-        </motion.p>
-
-        {/* CTA buttons */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.3, ease: "easeOut" }}
-          className="flex items-center gap-4 mb-20"
-        >
-          <Link
-            to="/app?state=register"
-            className="px-7 py-3 rounded-full bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 active:scale-95 transition-all duration-200 shadow-sm"
-          >
-            Create Now
-          </Link>
-          <a
-            href="#feature"
-            className="px-7 py-3 rounded-full border border-gray-300 bg-white text-gray-700 text-sm font-medium hover:border-gray-400 hover:text-gray-900 transition-all duration-200"
-          >
-            See Features →
-          </a>
-        </motion.div>
-
-        {/* Stats row */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5, delay: 0.5 }}
-          className="flex items-start gap-10 md:gap-16 border-t border-gray-200 pt-8 w-full justify-center"
-        >
-          {STATS.map(({ value, label }) => (
-            <div key={label} className="flex flex-col items-center gap-1">
-              <span className="font-serif text-xl md:text-2xl font-bold text-[#1a1a18]">
-                {value}
-              </span>
-              <span className="text-xs text-gray-400 tracking-wide">
-                {label}
-              </span>
+          <div className="eyebrow">A more considered way to move forward</div>
+          <h1>
+            Your next chapter deserves a <em>better introduction.</em>
+          </h1>
+          <p>
+            Build a resume that feels unmistakably yours. Thoughtful design,
+            clear storytelling and practical AI guidance—working together to
+            help your experience speak for itself.
+          </p>
+          <div className="hero-ctas">
+            <Link
+              to={user ? "/app" : "/app?state=register"}
+              className="button-primary"
+            >
+              Create your resume <ArrowUpRight size={15} />
+            </Link>
+            <a href="#feature" className="button-secondary">
+              Explore the studio
+            </a>
+          </div>
+          <div className="hero-footnote">
+            <div className="avatar-stack">
+              <span>JD</span>
+              <span>MK</span>
+              <span>AR</span>
+              <span>+</span>
             </div>
-          ))}
+            <span>Made for people with somewhere to go.</span>
+          </div>
         </motion.div>
+        <motion.div
+          className="hero-art"
+          initial={{ opacity: 0, scale: 0.94 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.8, delay: 0.15 }}
+        >
+          <div className="art-orbit" />
+          <div className="resume-sheet">
+            <div className="sheet-name">Alex Morgan</div>
+            <div className="sheet-role">Product designer · London, UK</div>
+            <div className="sheet-rule" />
+            <div className="sheet-columns">
+              <div>
+                <p className="sheet-label">Profile</p>
+                <div className="sheet-lines">
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                </div>
+                <div className="sheet-rule" />
+                <p className="sheet-label">Experience</p>
+                <div className="sheet-lines">
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                </div>
+                <div className="sheet-rule" />
+                <p className="sheet-label">Selected work</p>
+                <div className="sheet-lines">
+                  <i />
+                  <i />
+                  <i />
+                </div>
+              </div>
+              <div>
+                <p className="sheet-label">Expertise</p>
+                <div className="sheet-lines">
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                </div>
+                <div className="sheet-rule" />
+                <p className="sheet-label">Education</p>
+                <div className="sheet-lines">
+                  <i />
+                  <i />
+                  <i />
+                </div>
+                <div className="sheet-rule" />
+                <p className="sheet-label">Contact</p>
+                <div className="sheet-lines">
+                  <i />
+                  <i />
+                  <i />
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="floating-note note-score">
+            <strong>
+              92<span style={{ fontSize: 12 }}>/100</span>
+            </strong>
+            <span>Resume clarity score</span>
+          </div>
+          <div className="floating-note note-ai">
+            <b>
+              <Sparkles size={15} />
+            </b>
+            <div>
+              <strong style={{ fontSize: 13, fontFamily: "Manrope" }}>
+                A stronger story
+              </strong>
+              <span>AI suggestions, in context</span>
+            </div>
+          </div>
+        </motion.div>
+        <span className="hero-index">01 — THE STUDIO</span>
       </section>
+      <div className="trust-strip">
+        <span>Designed with intention</span>
+        <span>ATS-aware structure</span>
+        <span>AI, with a human point of view</span>
+        <span>Yours to refine</span>
+      </div>
     </main>
   );
 };
-
 export default Hero;

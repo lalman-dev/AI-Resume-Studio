@@ -1,13 +1,7 @@
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { FolderGit2, Plus, Trash2 } from "lucide-react";
-
-interface Project {
-  name: string;
-  type: string;
-  description: string;
-  link: string;
-}
+import type { Project } from "../../utils/types";
 
 interface ProjectsFormProps {
   data: Project[];
@@ -147,7 +141,7 @@ const ProjectsForm: React.FC<ProjectsFormProps> = ({ data, onChange }) => {
               </label>
               <input
                 id={`proj-link-${index}`}
-                value={proj.link}
+                value={proj.link ?? ""}
                 onChange={(e) => updateProject(index, "link", e.target.value)}
                 placeholder="github.com/username/project"
                 type="url"

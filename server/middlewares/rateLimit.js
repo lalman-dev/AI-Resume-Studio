@@ -9,3 +9,13 @@ export const aiLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
 });
+
+export const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  message: {
+    message: "Too many attempts, please try again in a few minutes",
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});

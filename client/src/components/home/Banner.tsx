@@ -1,14 +1,2 @@
-const Banner = () => {
-  return (
-    <div className="w-full py-2.5 font-medium text-sm text-green-400 text-center backdrop-blur-3xl">
-      <p>
-        <span className="px-3 py-1 rounded-lg text-white bg-green-400 mr-2">
-          AI
-        </span>
-        feature added
-      </p>
-    </div>
-  );
-};
-
+const Banner=()=> <div style={{height:34,display:"flex",alignItems:"center",justifyContent:"center",gap:9,background:"#dce4c5",color:"#294b3b",fontSize:9,fontWeight:800,letterSpacing:".16em",textTransform:"uppercase"}}><span style={{width:6,height:6,borderRadius:"50%",background:"#294b3b"}}/> Your experience, thoughtfully presented</div>;
 export default Banner;

@@ -1,12 +1,14 @@
 import {
-  FilePenLineIcon,
   PencilIcon,
   PlusIcon,
   TrashIcon,
   UploadCloudIcon,
+  ArrowUpRight,
   FileText,
+  Search,
+  Sparkles,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { Resume } from "../../utils/types";
 import { useNavigate } from "react-router-dom";
@@ -18,15 +20,32 @@ import api from "../../configs/api";
 import toast from "react-hot-toast";
 import pdfToText from "react-pdftotext";
 import { handleAxiosError } from "../../utils/errorHandler";
-
-// Skeleton card
 const SkeletonCard = () => (
-  <div className="w-full sm:w-36 h-48 rounded-xl border border-gray-100 bg-gray-50 animate-pulse" />
+  <div className="resume-tile" style={{ height: 282, background: "#eeece5" }} />
 );
-
+const ResumeThumb = () => (
+  <div className="resume-thumb" aria-hidden="true">
+    <div className="thumb-top" />
+    <div className="thumb-name">Alex Morgan</div>
+    <div className="thumb-role">Professional profile</div>
+    <div className="thumb-rule" />
+    <p className="thumb-section">PROFILE</p>
+    <div className="thumb-line" />
+    <div className="thumb-line mid" />
+    <div className="thumb-line short" />
+    <div className="thumb-rule" />
+    <p className="thumb-section">EXPERIENCE</p>
+    <div className="thumb-line" />
+    <div className="thumb-line mid" />
+    <div className="thumb-line" />
+    <div className="thumb-line short" />
+    <div className="thumb-rule" />
+    <p className="thumb-section">EDUCATION</p>
+    <div className="thumb-line mid" />
+  </div>
+);
 const Dashboard = () => {
-  const { token, user } = useAppSelector((state) => state.auth);
-
+  const { token, user } = useAppSelector((s) => s.auth);
   const [allResumes, setAllResumes] = useState<Resume[]>([]);
   const [showCreateResume, setShowCreateResume] = useState(false);
   const [showUploadResume, setShowUploadResume] = useState(false);
@@ -34,32 +53,30 @@ const Dashboard = () => {
   const [resume, setResume] = useState<File | null>(null);
   const [editResumeId, setEditResumeId] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-
+  const [search, setSearch] = useState("");
   const navigate = useNavigate();
-
-  const loadAllResumes = async () => {
+  const loadAllResumes = useCallback(async () => {
     setIsLoading(true);
     try {
       const { data } = await api.get("/api/users/resumes", {
         headers: { Authorization: `Bearer ${token}` },
       });
-      setAllResumes(data.resumes);
+      setAllResumes(data.resumes || []);
     } catch (err) {
       handleAxiosError(err);
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const createResume = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  }, [token]);
+  const createResume = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
     try {
       const { data } = await api.post(
         "/api/resumes/create",
         { title },
         { headers: { Authorization: `Bearer ${token}` } },
       );
-      setAllResumes((prev) => [...prev, data.resume]);
+      setAllResumes((p) => [...p, data.resume]);
       setTitle("");
       setShowCreateResume(false);
       navigate(`/app/builder/${data.resume._id}`);
@@ -67,9 +84,8 @@ const Dashboard = () => {
       handleAxiosError(err);
     }
   };
-
-  const uploadResume = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const uploadResume = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
     setIsLoading(true);
     try {
       if (!resume) {
@@ -92,17 +108,16 @@ const Dashboard = () => {
       setIsLoading(false);
     }
   };
-
-  const editTitle = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const editTitle = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
     try {
       const { data } = await api.put(
         "/api/resumes/update",
         { resumeId: editResumeId, resumeData: { title } },
         { headers: { Authorization: `Bearer ${token}` } },
       );
-      setAllResumes((prev) =>
-        prev.map((r) => (r._id === editResumeId ? { ...r, title } : r)),
+      setAllResumes((p) =>
+        p.map((r) => (r._id === editResumeId ? { ...r, title } : r)),
       );
       setTitle("");
       setEditResumeId("");
@@ -111,192 +126,223 @@ const Dashboard = () => {
       handleAxiosError(err);
     }
   };
-
-  const deleteResume = async (resumeId: string) => {
+  const deleteResume = async (id: string) => {
     try {
       if (!window.confirm("Delete this resume? This cannot be undone.")) return;
-      const { data } = await api.delete(`/api/resumes/delete/${resumeId}`, {
+      const { data } = await api.delete(`/api/resumes/delete/${id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      setAllResumes((prev) => prev.filter((r) => r._id !== resumeId));
+      setAllResumes((p) => p.filter((r) => r._id !== id));
       toast.success(data.message);
     } catch (err) {
       handleAxiosError(err);
     }
   };
-
   useEffect(() => {
-    loadAllResumes();
-  }, []);
-
+    void loadAllResumes();
+  }, [loadAllResumes]);
+  const filtered = useMemo(
+    () =>
+      allResumes.filter((r) =>
+        r.title.toLowerCase().includes(search.toLowerCase()),
+      ),
+    [allResumes, search],
+  );
+  const latest = allResumes.length
+    ? new Date(
+        Math.max(
+          ...allResumes.map((r) => new Date(r.updatedAt).getTime() || 0),
+        ),
+      ).toLocaleDateString("en", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      })
+    : "—";
   return (
-    <main
-      className="min-h-screen"
-      style={{
-        backgroundColor: "#F5F7FA",
-        backgroundImage: `
-          linear-gradient(to right, #dde3ec 1px, transparent 1px),
-          linear-gradient(to bottom, #dde3ec 1px, transparent 1px)
-        `,
-        backgroundSize: "28px 28px",
-      }}
-    >
-      {/* Vignette */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0"
-        style={{
-          background:
-            "radial-gradient(ellipse 100% 60% at 50% 0%, rgba(245,247,250,0.95) 0%, transparent 100%)",
-        }}
-      />
-
-      <div className="relative z-10 max-w-7xl mx-auto px-6 py-10">
-        {/* Page header */}
-        <div className="mb-8">
-          <h1 className="font-serif text-2xl font-bold text-[#1a1a18] tracking-tight">
-            {user?.name ? `${user.name}'s Resumes` : "My Resumes"}
-          </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Create, edit, and manage your resumes
-          </p>
-        </div>
-
-        {/* Action cards — Create + Upload */}
-        <section aria-label="Resume actions" className="flex gap-4 mb-8">
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={() => setShowCreateResume(true)}
-            aria-label="Create new resume"
-            className="w-full sm:w-36 h-48 flex flex-col items-center justify-center rounded-xl gap-3 bg-white border border-dashed border-gray-300 text-gray-500 hover:border-[#1a1a18] hover:text-[#1a1a18] transition-all duration-200 group"
-          >
-            <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center group-hover:bg-[#1a1a18] transition-all duration-200">
-              <PlusIcon
-                className="w-5 h-5 text-gray-500 group-hover:text-white transition-colors"
-                aria-hidden="true"
-              />
-            </div>
-            <span className="text-xs font-medium text-center px-2">
-              Create New
-            </span>
-          </motion.button>
-
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={() => setShowUploadResume(true)}
-            aria-label="Upload existing resume"
-            className="w-full sm:w-36 h-48 flex flex-col items-center justify-center rounded-xl gap-3 bg-white border border-dashed border-gray-300 text-gray-500 hover:border-[#1a1a18] hover:text-[#1a1a18] transition-all duration-200 group"
-          >
-            <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center group-hover:bg-[#1a1a18] transition-all duration-200">
-              <UploadCloudIcon
-                className="w-5 h-5 text-gray-500 group-hover:text-white transition-colors"
-                aria-hidden="true"
-              />
-            </div>
-            <span className="text-xs font-medium text-center px-2">
-              Upload PDF
-            </span>
-          </motion.button>
-        </section>
-
-        <div className="border-t border-gray-200 mb-6" />
-
-        {/* Resume grid */}
-        {isLoading ? (
-          <div className="flex flex-wrap gap-4">
-            {[1, 2, 3].map((n) => (
-              <SkeletonCard key={n} />
-            ))}
-          </div>
-        ) : allResumes.length === 0 ? (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="flex flex-col items-center justify-center py-20 text-center"
-          >
-            <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mb-4">
-              <FileText className="w-7 h-7 text-gray-400" aria-hidden="true" />
-            </div>
-            <p className="text-sm font-medium text-gray-600">No resumes yet</p>
-            <p className="text-xs text-gray-400 mt-1">
-              Create or upload one to get started
+    <main className="dashboard-shell">
+      <div className="dashboard-inner">
+        <div className="dashboard-topline">
+          <div>
+            <div className="dashboard-kicker">Your private workspace</div>
+            <h1 className="dashboard-title">
+              Good work, {user?.name?.split(" ")[0] || "there"}.
+            </h1>
+            <p className="dashboard-subtitle">
+              A clear place for every version of your next opportunity.
             </p>
-          </motion.div>
-        ) : (
-          <div
-            className="grid gap-4"
+          </div>
+          <div className="dashboard-actions">
+            <button
+              className="button-secondary"
+              onClick={() => setShowUploadResume(true)}
+            >
+              <UploadCloudIcon size={14} /> Import PDF
+            </button>
+            <button
+              className="button-primary"
+              onClick={() => setShowCreateResume(true)}
+            >
+              <PlusIcon size={15} /> New resume
+            </button>
+          </div>
+        </div>
+        <div className="dashboard-metrics">
+          <div className="metric-card">
+            <span>Documents in your studio</span>
+            <strong>{allResumes.length.toString().padStart(2, "0")}</strong>
+          </div>
+          <div className="metric-card">
+            <span>Last edited</span>
+            <strong style={{ fontSize: 25 }}>{latest}</strong>
+          </div>
+          <div className="metric-card">
+            <span>Next step</span>
+            <strong style={{ fontSize: 25 }}>Make it yours.</strong>
+          </div>
+        </div>
+        <div className="library-heading">
+          <h2>Your documents</h2>
+          <span>
+            {allResumes.length}{" "}
+            {allResumes.length === 1 ? "document" : "documents"}
+          </span>
+        </div>
+        <div
+          style={{ display: "flex", justifyContent: "flex-end", marginTop: 15 }}
+        >
+          <label
             style={{
-              gridTemplateColumns: "repeat(auto-fill, minmax(136px, 1fr))",
+              display: "flex",
+              alignItems: "center",
+              gap: 9,
+              borderBottom: "1px solid var(--line)",
+              padding: "8px 2px",
+              color: "#85857a",
             }}
-            aria-live="polite"
           >
+            <Search size={14} />
+            <input
+              aria-label="Search resumes"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Find a document"
+              style={{
+                width: 180,
+                border: 0,
+                outline: 0,
+                background: "transparent",
+                fontSize: 11,
+              }}
+            />
+          </label>
+        </div>
+        <div className="resume-library">
+          <button
+            className="create-tile"
+            onClick={() => setShowCreateResume(true)}
+          >
+            <span className="create-tile-icon">
+              <PlusIcon size={22} />
+            </span>
+            <strong>Start something new</strong>
+            <span>Create a tailored resume from scratch</span>
+          </button>
+          {isLoading ? (
+            [1, 2, 3].map((n) => <SkeletonCard key={n} />)
+          ) : filtered.length === 0 ? (
+            <div className="dashboard-empty">
+              <FileText
+                size={25}
+                style={{ margin: "0 auto 12px", color: "var(--green)" }}
+              />
+              <strong
+                style={{
+                  display: "block",
+                  color: "var(--ink)",
+                  fontFamily: "var(--serif)",
+                  fontSize: 22,
+                  fontWeight: 400,
+                }}
+              >
+                {allResumes.length
+                  ? "No matching documents"
+                  : "Your studio is ready."}
+              </strong>
+              <span>
+                {allResumes.length
+                  ? "Try another search term."
+                  : "Create a resume or import an existing PDF to begin."}
+              </span>
+            </div>
+          ) : (
             <AnimatePresence>
-              {allResumes.map((resume, index) => (
-                <motion.div
-                  key={resume._id}
-                  initial={{ opacity: 0, y: 16 }}
+              {filtered.map((r, i) => (
+                <motion.article
+                  key={r._id}
+                  className="resume-tile"
+                  initial={{ opacity: 0, y: 14 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  transition={{ duration: 0.3, delay: index * 0.06 }}
-                  className="relative group"
+                  exit={{ opacity: 0, scale: 0.97 }}
+                  transition={{ delay: i * 0.04 }}
                 >
-                  {/* Card */}
                   <button
-                    onClick={() => navigate(`/app/builder/${resume._id}`)}
-                    className="w-full h-48 flex flex-col items-center justify-center rounded-xl gap-2 bg-white border border-gray-200 hover:border-[#1a1a18] hover:shadow-sm transition-all duration-200"
-                    aria-label={`Open ${resume.title}`}
+                    className="resume-open"
+                    onClick={() => navigate(`/app/builder/${r._id}`)}
+                    aria-label={`Open ${r.title}`}
                   >
-                    <FilePenLineIcon
-                      className="w-7 h-7 text-gray-400 group-hover:text-[#1a1a18] transition-colors"
-                      aria-hidden="true"
-                    />
-                    <span className="text-xs font-medium text-gray-700 text-center px-3 line-clamp-2">
-                      {resume.title}
-                    </span>
-                    <span className="text-[10px] text-gray-400 font-mono">
-                      {new Date(resume.updatedAt).toLocaleDateString("en-GB", {
-                        day: "2-digit",
-                        month: "short",
-                        year: "numeric",
-                      })}
-                    </span>
+                    <ResumeThumb />
+                    <div className="resume-tile-meta">
+                      <div style={{ minWidth: 0 }}>
+                        <strong>{r.title}</strong>
+                        <span>
+                          Edited{" "}
+                          {new Date(r.updatedAt).toLocaleDateString("en", {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                          })}
+                        </span>
+                      </div>
+                      <ArrowUpRight size={15} color="#77776e" />
+                    </div>
                   </button>
-
-                  {/* Hover actions */}
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    whileHover={{ opacity: 1 }}
-                    className="absolute top-2 right-2 hidden group-hover:flex items-center gap-1"
-                    onClick={(e) => e.stopPropagation()}
-                  >
+                  <div className="resume-tile-actions">
                     <button
                       onClick={() => {
-                        setEditResumeId(resume._id);
-                        setTitle(resume.title);
+                        setEditResumeId(r._id);
+                        setTitle(r.title);
                       }}
-                      aria-label={`Rename ${resume.title}`}
-                      className="p-1.5 rounded-lg bg-white border border-gray-200 text-gray-500 hover:text-[#1a1a18] hover:border-gray-400 transition-all"
+                      aria-label={`Rename ${r.title}`}
                     >
-                      <PencilIcon className="w-3 h-3" aria-hidden="true" />
+                      <PencilIcon size={12} />
                     </button>
                     <button
-                      onClick={() => deleteResume(resume._id)}
-                      aria-label={`Delete ${resume.title}`}
-                      className="p-1.5 rounded-lg bg-white border border-gray-200 text-gray-500 hover:text-red-500 hover:border-red-300 transition-all"
+                      onClick={() => deleteResume(r._id)}
+                      aria-label={`Delete ${r.title}`}
                     >
-                      <TrashIcon className="w-3 h-3" aria-hidden="true" />
+                      <TrashIcon size={12} />
                     </button>
-                  </motion.div>
-                </motion.div>
+                  </div>
+                </motion.article>
               ))}
             </AnimatePresence>
-          </div>
-        )}
+          )}
+        </div>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            marginTop: 40,
+            color: "#929287",
+            fontSize: 10,
+          }}
+        >
+          <Sparkles size={13} color="var(--green)" /> A good resume is specific,
+          honest and always evolving.
+        </div>
       </div>
-
-      {/* Modals */}
       <CreateResumeModal
         isOpen={showCreateResume}
         title={title}
@@ -334,5 +380,4 @@ const Dashboard = () => {
     </main>
   );
 };
-
 export default Dashboard;

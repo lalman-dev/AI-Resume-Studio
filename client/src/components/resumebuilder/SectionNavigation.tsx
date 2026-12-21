@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Check, UserRound, AlignLeft, BriefcaseBusiness, GraduationCap, FolderKanban, Sparkles } from "lucide-react";
 import TemplateSelector from "../templates/TemplateSelector";
 import ColorPicker from "../templates/ColorPicker";
 import type { ResumeData } from "../../utils/types";
@@ -11,92 +11,43 @@ interface Props {
   setActiveIndex: React.Dispatch<React.SetStateAction<number>>;
   total: number;
 }
-
-const SECTION_LABELS = [
-  "Personal Info",
-  "Summary",
-  "Experience",
-  "Education",
-  "Projects",
-  "Skills",
+const SECTIONS = [
+  {label:"Personal",hint:"Your details",icon:UserRound},
+  {label:"Summary",hint:"Your introduction",icon:AlignLeft},
+  {label:"Experience",hint:"Your career",icon:BriefcaseBusiness},
+  {label:"Education",hint:"Your background",icon:GraduationCap},
+  {label:"Projects",hint:"Your work",icon:FolderKanban},
+  {label:"Skills",hint:"Your strengths",icon:Sparkles},
 ];
-
-const SectionNavigation: React.FC<Props> = ({
-  resumeData,
-  setResumeData,
-  activeIndex,
-  setActiveIndex,
-  total,
-}) => {
-  const isFirst = activeIndex === 0;
-  const isLast = activeIndex === total - 1;
-  const prevLabel = SECTION_LABELS[activeIndex - 1] ?? "Previous";
-  const nextLabel = SECTION_LABELS[activeIndex + 1] ?? "Next";
-
-  return (
-    <nav
-      aria-label="Resume section navigation"
-      className="flex justify-between items-center mb-6 border-b border-gray-200 py-2"
-    >
-      {/* Left — template + colour controls */}
-      <div className="flex items-center gap-2">
-        <TemplateSelector
-          selectedTemplate={resumeData.template}
-          onChange={(template) =>
-            setResumeData((prev) => ({ ...prev, template }))
-          }
-        />
-        <ColorPicker
-          selectedColor={resumeData.accent_color}
-          onChange={(color) =>
-            setResumeData((prev) => ({ ...prev, accent_color: color }))
-          }
-        />
-      </div>
-
-      {/* Right — step indicator + prev/next */}
-      <div className="flex items-center gap-1">
-        {/* Step indicator — visible + announced */}
-        <span
-          className="text-xs text-gray-400 tabular-nums px-2"
-          aria-live="polite"
-          aria-label={`Step ${activeIndex + 1} of ${total}: ${SECTION_LABELS[activeIndex]}`}
-        >
-          {activeIndex + 1} / {total}
-        </span>
-
-        <motion.button
-          whileHover={!isFirst ? { scale: 1.05 } : {}}
-          whileTap={!isFirst ? { scale: 0.95 } : {}}
-          type="button"
-          onClick={() => setActiveIndex((prev) => Math.max(prev - 1, 0))}
-          disabled={isFirst}
-          aria-disabled={isFirst}
-          aria-label={`Go to previous section: ${prevLabel}`}
-          className="flex items-center gap-1 px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
-        >
-          <ChevronLeft className="size-4" aria-hidden="true" />
-          Previous
-        </motion.button>
-
-        <motion.button
-          whileHover={!isLast ? { scale: 1.05 } : {}}
-          whileTap={!isLast ? { scale: 0.95 } : {}}
-          type="button"
-          onClick={() =>
-            setActiveIndex((prev) => Math.min(prev + 1, total - 1))
-          }
-          disabled={isLast}
-          aria-disabled={isLast}
-          aria-label={`Go to next section: ${nextLabel}`}
-          className="flex items-center gap-1 px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
-        >
-          Next
-          <ChevronRight className="size-4" aria-hidden="true" />
-        </motion.button>
-      </div>
-    </nav>
-  );
+const SectionNavigation:React.FC<Props>=({resumeData,setResumeData,activeIndex,setActiveIndex,total})=>{
+ const isFirst=activeIndex===0; const isLast=activeIndex===total-1;
+ const progress=Math.round(((activeIndex+1)/total)*100);
+ return <div className="builder-navigation">
+  <div className="builder-navigation-top">
+   <div><span className="builder-navigation-kicker">YOUR RESUME</span><strong>{SECTIONS[activeIndex]?.hint||"Your details"}</strong></div>
+   <div className="builder-navigation-tools">
+    <TemplateSelector selectedTemplate={resumeData.template} onChange={template=>setResumeData(p=>({...p,template}))}/>
+    <ColorPicker selectedColor={resumeData.accent_color} onChange={accent_color=>setResumeData(p=>({...p,accent_color}))}/>
+   </div>
+  </div>
+  <div className="builder-step-list" aria-label="Resume sections">
+   {SECTIONS.slice(0,total).map((section,index)=>{
+    const Icon=section.icon; const active=index===activeIndex; const complete=index<activeIndex;
+    return <button key={section.label} type="button" className={`builder-step ${active?"is-active":""} ${complete?"is-complete":""}`}
+      aria-current={active?"step":undefined} aria-label={`Step ${index+1}: ${section.label}`} onClick={()=>setActiveIndex(index)}>
+      <span className="builder-step-icon">{complete?<Check size={14}/>:<Icon size={14}/>}</span>
+      <span className="builder-step-label">{section.label}</span>
+    </button>;
+   })}
+  </div>
+  <div className="builder-progress-track"><motion.span initial={{width:0}} animate={{width:`${progress}%`}} transition={{duration:.35}}/></div>
+  <div className="builder-navigation-bottom">
+   <span>STEP {String(activeIndex+1).padStart(2,"0")} <span style={{color:"#aaa99f"}}>/ {String(total).padStart(2,"0")}</span></span>
+   <div>
+    <button type="button" className="builder-step-direction" disabled={isFirst} onClick={()=>setActiveIndex(p=>Math.max(0,p-1))}><ChevronLeft size={14}/> Previous</button>
+    <button type="button" className="builder-step-direction next" disabled={isLast} onClick={()=>setActiveIndex(p=>Math.min(total-1,p+1))}>Next <ChevronRight size={14}/></button>
+   </div>
+  </div>
+ </div>;
 };
-
 export default SectionNavigation;

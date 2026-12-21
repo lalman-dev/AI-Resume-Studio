@@ -2,61 +2,66 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 
-const JWT_SECRET = process.env.JWT_SECRET;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const BCRYPT_ROUNDS = 12;
+
+const signToken = (userId) =>
+  jwt.sign({ userId }, process.env.JWT_SECRET, { expiresIn: "30d" });
+
+const toPublicUser = (user) => ({
+  _id: user._id,
+  name: user.name,
+  email: user.email,
+});
+
+const isNonEmptyString = (value) =>
+  typeof value === "string" && value.trim().length > 0;
 
 export const registerUser = async (req, res) => {
   try {
     const { name, email, password } = req.body;
 
-    // Validation
-    if (!name || !email || !password) {
+    // typeof checks also block NoSQL operator injection ({ "$ne": null }).
+    if (![name, email, password].every(isNonEmptyString)) {
       return res.status(400).json({ message: "All fields are required" });
     }
 
-    // Password strength
-    if (password.length < 8) {
+    if (password.length < 8 || password.length > 72) {
       return res
         .status(400)
-        .json({ message: "Password must be at least 8 characters" });
+        .json({ message: "Password must be 8-72 characters" });
     }
 
-    // Email format
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!EMAIL_RE.test(normalizedEmail)) {
       return res.status(400).json({ message: "Invalid email address" });
     }
 
-    // Check if user exists
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
+    if (await User.exists({ email: normalizedEmail })) {
       return res
-        .status(400)
+        .status(409)
         .json({ message: "User already exists with this email" });
     }
 
-    // Hash password
-    const hashedPassword = bcrypt.hashSync(password, 10);
-
-    // Create user
     const user = await User.create({
-      name,
-      email,
-      password: hashedPassword,
-    });
-
-    // Generate token
-    const token = jwt.sign({ userId: user._id }, JWT_SECRET, {
-      expiresIn: "30d",
+      name: name.trim(),
+      email: normalizedEmail,
+      password: await bcrypt.hash(password, BCRYPT_ROUNDS),
     });
 
     return res.status(201).json({
       message: "User registered successfully",
-      token,
-      user: { _id: user._id, name: user.name, email: user.email },
+      token: signToken(user._id),
+      user: toPublicUser(user),
     });
   } catch (error) {
+    if (error.code === 11000) {
+      return res
+        .status(409)
+        .json({ message: "User already exists with this email" });
+    }
     console.error("Register error:", error);
-    return res.status(400).json({ message: error.message });
+    return res.status(500).json({ message: "Registration failed" });
   }
 };
 
@@ -64,44 +69,29 @@ export const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    // Validation
-    if (!email || !password) {
+    if (!isNonEmptyString(email) || !isNonEmptyString(password)) {
       return res.status(400).json({ message: "Email and password required" });
     }
 
-    // Find user
-    const user = await User.findOne({ email });
-    if (!user) {
+    const user = await User.findOne({ email: email.trim().toLowerCase() });
+    if (!user || !(await user.comparePassword(password))) {
       return res.status(401).json({ message: "Invalid email or password" });
     }
-
-    // Check password
-    const isPasswordValid = user.comparePassword(password);
-    if (!isPasswordValid) {
-      return res.status(401).json({ message: "Invalid email or password" });
-    }
-
-    // Generate token
-    const token = jwt.sign({ userId: user._id }, JWT_SECRET, {
-      expiresIn: "30d",
-    });
 
     return res.status(200).json({
       message: "Login successful",
-      token,
-      user: { _id: user._id, name: user.name, email: user.email },
+      token: signToken(user._id),
+      user: toPublicUser(user),
     });
   } catch (error) {
     console.error("Login error:", error);
-    return res.status(400).json({ message: error.message });
+    return res.status(500).json({ message: "Login failed" });
   }
 };
 
 export const getUserData = async (req, res) => {
   try {
-    const userId = req.userId;
-
-    const user = await User.findById(userId).select("-password");
+    const user = await User.findById(req.userId).select("-password");
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
@@ -109,6 +99,6 @@ export const getUserData = async (req, res) => {
     return res.status(200).json({ user });
   } catch (error) {
     console.error("Get user error:", error);
-    return res.status(400).json({ message: error.message });
+    return res.status(500).json({ message: "Failed to load user" });
   }
 };

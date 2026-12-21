@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeftIcon,
@@ -6,7 +6,7 @@ import {
   EyeIcon,
   EyeOffIcon,
   Share2Icon,
-  CheckIcon,
+  Sparkles,
 } from "lucide-react";
 import type { ResumeData } from "../../utils/types";
 import ProgressBar from "./ProgressBar";
@@ -17,7 +17,6 @@ import { useAppSelector } from "../../app/hooks";
 import api from "../../configs/api";
 import toast from "react-hot-toast";
 import { handleAxiosError } from "../../utils/errorHandler";
-
 const emptyResume: ResumeData = {
   _id: "",
   title: "",
@@ -37,40 +36,39 @@ const emptyResume: ResumeData = {
   project: [],
   skills: [],
   template: "classic",
-  accent_color: "#3B82F6",
+  accent_color: "#294b3b",
   public: false,
   createdAt: "",
   updatedAt: "",
   userId: "",
 };
-
 const ResumeBuilder: React.FC = () => {
   const { resumeId } = useParams<{ resumeId: string }>();
-  const { token } = useAppSelector((state) => state.auth);
-
+  const { token } = useAppSelector((s) => s.auth);
   const [resumeData, setResumeData] = useState<ResumeData>(emptyResume);
   const [activeSectionIndex, setActiveSectionIndex] = useState(0);
   const [removeBackground, setRemoveBackGround] = useState(false);
   const [copied, setCopied] = useState(false);
-
-  const loadExistingResume = async () => {
+  const [loading, setLoading] = useState(true);
+  const loadExistingResume = useCallback(async () => {
+    setLoading(true);
     try {
       const { data } = await api.get(`/api/resumes/get/${resumeId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (data.resume) {
         setResumeData(data.resume);
-        document.title = `${data.resume.title} — AI Resume Studio`;
-      }
+        document.title = `${data.resume.title} — Resume Studio`;
+      } else toast.error("Resume could not be found.");
     } catch (err) {
       handleAxiosError(err, "Failed to load resume");
+    } finally {
+      setLoading(false);
     }
-  };
-
+  }, [resumeId, token]);
   useEffect(() => {
-    if (resumeId) loadExistingResume();
-  }, [resumeId]);
-
+    if (resumeId) void loadExistingResume();
+  }, [loadExistingResume, resumeId]);
   const changeResumeVisibility = async () => {
     try {
       if (!resumeId) throw new Error("resumeId is required");
@@ -86,135 +84,87 @@ const ResumeBuilder: React.FC = () => {
       handleAxiosError(err, "Failed to update visibility");
     }
   };
-
-  // Clipboard share — no alert() fallback
   const handleShare = async () => {
     const base = window.location.href.split("/app/")[0];
-    const url = `${base}/view/${resumeId}`;
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(`${base}/view/${resumeId}`);
       setCopied(true);
       toast.success("Link copied to clipboard");
-      setTimeout(() => setCopied(false), 2000);
+      window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error("Could not copy link — try copying from the address bar");
+      toast.error("Could not copy link");
     }
   };
-
-  // Proper print — print CSS handles hiding app chrome
-  const downloadResume = () => {
-    window.print();
-  };
-
+  if (loading)
+    return (
+      <div className="builder-shell">
+        <div
+          className="builder-form-panel"
+          style={{ maxWidth: 600, margin: "10vh auto", padding: 40 }}
+        >
+          Opening your document…
+        </div>
+      </div>
+    );
   return (
-    <main className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white border-b border-gray-100">
-        <div className="max-w-7xl mx-auto px-6 py-3 flex items-center justify-between">
-          {/* Back link */}
-          <Link
-            to="/app"
-            className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-900 transition-colors"
-          >
-            <ArrowLeftIcon className="w-4 h-4" aria-hidden="true" />
-            <span>Dashboard</span>
-          </Link>
-
-          {/* Resume title */}
-          <span className="hidden md:block text-sm font-medium text-gray-700 truncate max-w-xs">
-            {resumeData.title || "Untitled Resume"}
-          </span>
-
-          {/* Actions */}
-          <div className="flex items-center gap-2">
-            {/* Share — only when public */}
-            {resumeData.public && (
-              <button
-                onClick={handleShare}
-                aria-label="Copy share link"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-medium text-gray-600 hover:border-gray-400 hover:text-gray-900 transition-all"
-              >
-                {copied ? (
-                  <CheckIcon
-                    className="w-3.5 h-3.5 text-green-500"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <Share2Icon className="w-3.5 h-3.5" aria-hidden="true" />
-                )}
-                {copied ? "Copied!" : "Share"}
-              </button>
-            )}
-
-            {/* Visibility toggle */}
-            <button
-              onClick={changeResumeVisibility}
-              aria-label={
-                resumeData.public ? "Make resume private" : "Make resume public"
-              }
-              aria-pressed={resumeData.public}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-all ${
-                resumeData.public
-                  ? "border-[#1a1a18] bg-[#1a1a18] text-white hover:bg-[#2d2d2b]"
-                  : "border-gray-200 bg-white text-gray-600 hover:border-gray-400 hover:text-gray-900"
-              }`}
-            >
-              {resumeData.public ? (
-                <EyeIcon className="w-3.5 h-3.5" aria-hidden="true" />
-              ) : (
-                <EyeOffIcon className="w-3.5 h-3.5" aria-hidden="true" />
-              )}
-              {resumeData.public ? "Public" : "Private"}
+    <main className="builder-shell">
+      <div className="builder-toolbar">
+        <Link to="/app" className="button-secondary">
+          <ArrowLeftIcon size={14} /> Back to library
+        </Link>
+        <div className="builder-toolbar-title">
+          <strong>{resumeData.title || "Untitled resume"}</strong>Changes are
+          reflected in the preview
+        </div>
+        <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
+          {resumeData.public && (
+            <button onClick={handleShare} className="button-secondary">
+              <Share2Icon size={13} />
+              {copied ? "Copied" : "Share"}
             </button>
-
-            {/* Download */}
-            <button
-              onClick={downloadResume}
-              aria-label="Download resume as PDF"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-medium text-gray-600 hover:border-gray-400 hover:text-gray-900 transition-all"
-            >
-              <DownloadIcon className="w-3.5 h-3.5" aria-hidden="true" />
-              Download
-            </button>
+          )}
+          <button onClick={changeResumeVisibility} className="button-secondary">
+            {resumeData.public ? (
+              <EyeIcon size={13} />
+            ) : (
+              <EyeOffIcon size={13} />
+            )}{" "}
+            {resumeData.public ? "Public" : "Private"}
+          </button>
+          <button onClick={() => window.print()} className="button-primary">
+            <DownloadIcon size={13} /> Export PDF
+          </button>
+        </div>
+      </div>
+      <div className="builder-layout">
+        <section className="builder-form-panel" aria-label="Resume editor">
+          <div className="eyebrow" style={{ marginBottom: 16 }}>
+            <Sparkles size={12} /> The editing studio
           </div>
-        </div>
-      </header>
-
-      {/* Builder body */}
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        <div className="grid lg:grid-cols-12 gap-6">
-          {/* Form panel */}
-          <section
-            className="relative lg:col-span-5 rounded-xl overflow-hidden bg-white border border-gray-200 p-6 pt-1"
-            aria-labelledby="resume-form-heading"
-          >
-            <h2 id="resume-form-heading" className="sr-only">
-              Resume Form
-            </h2>
-            <ProgressBar activeIndex={activeSectionIndex} total={6} />
-            <SectionNavigation
-              resumeData={resumeData}
-              setResumeData={setResumeData}
-              activeIndex={activeSectionIndex}
-              setActiveIndex={setActiveSectionIndex}
-              total={6}
-            />
-            <SectionContent
-              activeIndex={activeSectionIndex}
-              resumeData={resumeData}
-              setResumeData={setResumeData}
-              removeBackground={removeBackground}
-              setRemoveBackGround={setRemoveBackGround}
-            />
-          </section>
-
-          {/* Preview panel */}
+          <ProgressBar activeIndex={activeSectionIndex} total={6} />
+          <SectionNavigation
+            resumeData={resumeData}
+            setResumeData={setResumeData}
+            activeIndex={activeSectionIndex}
+            setActiveIndex={setActiveSectionIndex}
+            total={6}
+          />
+          <SectionContent
+            activeIndex={activeSectionIndex}
+            resumeData={resumeData}
+            setResumeData={setResumeData}
+            removeBackground={removeBackground}
+            setRemoveBackGround={setRemoveBackGround}
+          />
+        </section>
+        <section
+          className="builder-preview-panel"
+          aria-label="Live resume preview"
+        >
           <ResumePreviewPanel resumeData={resumeData} />
-        </div>
+        </section>
       </div>
     </main>
   );
 };
-
 export default ResumeBuilder;
- 
