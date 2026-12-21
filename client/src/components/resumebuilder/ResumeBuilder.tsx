@@ -13,7 +13,6 @@ import ProgressBar from "./ProgressBar";
 import SectionNavigation from "./SectionNavigation";
 import SectionContent from "./SectionContent";
 import ResumePreviewPanel from "./ResumePreviewPanel";
-import { useAppSelector } from "../../app/hooks";
 import api from "../../configs/api";
 import toast from "react-hot-toast";
 import { handleAxiosError } from "../../utils/errorHandler";
@@ -44,7 +43,6 @@ const emptyResume: ResumeData = {
 };
 const ResumeBuilder: React.FC = () => {
   const { resumeId } = useParams<{ resumeId: string }>();
-  const { token } = useAppSelector((s) => s.auth);
   const [resumeData, setResumeData] = useState<ResumeData>(emptyResume);
   const [activeSectionIndex, setActiveSectionIndex] = useState(0);
   const [removeBackground, setRemoveBackGround] = useState(false);
@@ -53,9 +51,7 @@ const ResumeBuilder: React.FC = () => {
   const loadExistingResume = useCallback(async () => {
     setLoading(true);
     try {
-      const { data } = await api.get(`/api/resumes/get/${resumeId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const { data } = await api.get(`/api/resumes/get/${resumeId}`);
       if (data.resume) {
         setResumeData(data.resume);
         document.title = `${data.resume.title} — Resume Studio`;
@@ -65,7 +61,7 @@ const ResumeBuilder: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [resumeId, token]);
+  }, [resumeId]);
   useEffect(() => {
     if (resumeId) void loadExistingResume();
   }, [loadExistingResume, resumeId]);
@@ -73,11 +69,10 @@ const ResumeBuilder: React.FC = () => {
     try {
       if (!resumeId) throw new Error("resumeId is required");
       const updated = { ...resumeData, public: !resumeData.public };
-      const { data } = await api.put(
-        "/api/resumes/update",
-        { resumeId, resumeData: updated },
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
+      const { data } = await api.put("/api/resumes/update", {
+        resumeId,
+        resumeData: updated,
+      });
       setResumeData(data.resume);
       toast.success(data.message);
     } catch (err) {

@@ -40,12 +40,8 @@ const App = () => {
     const token = localStorage.getItem("token");
     try {
       if (token) {
-        const { data }: { data: { user?: User } } = await api.get(
-          "/api/users/data",
-          {
-            headers: { Authorization: `Bearer ${token}` },
-          },
-        );
+        const { data }: { data: { user?: User } } =
+          await api.get("/api/users/data");
         if (data.user) {
           dispatch(login({ token, user: data.user }));
         }

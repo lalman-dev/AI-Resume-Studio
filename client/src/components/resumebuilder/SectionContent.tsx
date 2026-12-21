@@ -10,7 +10,6 @@ import type { ResumeData } from "../../utils/types";
 import api from "../../configs/api";
 import toast from "react-hot-toast";
 import { useParams } from "react-router-dom";
-import { useAppSelector } from "../../app/hooks";
 import { Save } from "lucide-react";
 
 interface Props {
@@ -40,7 +39,6 @@ const SectionContent: React.FC<Props> = memo(
   }) => {
     const activeSection = sections[activeIndex];
     const { resumeId } = useParams<{ resumeId: string }>();
-    const { token } = useAppSelector((state) => state.auth);
 
     const saveResume = useCallback(async () => {
       try {
@@ -59,9 +57,7 @@ const SectionContent: React.FC<Props> = memo(
           formData.append("image", resumeData.personal_info.image as File);
         }
 
-        const { data } = await api.put("/api/resumes/update", formData, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const { data } = await api.put("/api/resumes/update", formData);
 
         setResumeData(data.resume);
         toast.success(data.message);
@@ -72,7 +68,7 @@ const SectionContent: React.FC<Props> = memo(
           toast.error("Failed to save resume");
         }
       }
-    }, [resumeId, resumeData, removeBackground, token, setResumeData]);
+    }, [resumeId, resumeData, removeBackground, setResumeData]);
 
     const handleSave = useCallback(() => {
       toast.promise(saveResume(), {

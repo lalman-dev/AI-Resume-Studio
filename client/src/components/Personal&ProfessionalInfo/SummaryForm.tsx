@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { Loader2, Sparkles, FileText } from "lucide-react";
 import { motion } from "framer-motion";
-import { useAppSelector } from "../../app/hooks";
 import api from "../../configs/api";
 import toast from "react-hot-toast";
 import { AxiosError } from "axios";
@@ -12,7 +11,6 @@ interface SummaryFormProps {
 }
 
 const SummaryForm: React.FC<SummaryFormProps> = ({ data, onChange }) => {
-  const { token } = useAppSelector((state) => state.auth);
   const [isGenerating, setIsGenerating] = useState(false);
 
   const generateSummary = async () => {
@@ -22,11 +20,9 @@ const SummaryForm: React.FC<SummaryFormProps> = ({ data, onChange }) => {
     }
     try {
       setIsGenerating(true);
-      const response = await api.post(
-        "/api/ai/enhance-pro-sum",
-        { userContent: `enhance my professional summary "${data}"` },
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
+      const response = await api.post("/api/ai/enhance-pro-sum", {
+        userContent: `enhance my professional summary "${data}"`,
+      });
       onChange(response.data.enhancedContent);
       toast.success("Summary enhanced");
     } catch (error) {

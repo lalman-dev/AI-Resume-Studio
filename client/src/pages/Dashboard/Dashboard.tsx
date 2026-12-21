@@ -45,7 +45,7 @@ const ResumeThumb = () => (
   </div>
 );
 const Dashboard = () => {
-  const { token, user } = useAppSelector((s) => s.auth);
+  const { user } = useAppSelector((s) => s.auth);
   const [allResumes, setAllResumes] = useState<Resume[]>([]);
   const [showCreateResume, setShowCreateResume] = useState(false);
   const [showUploadResume, setShowUploadResume] = useState(false);
@@ -58,24 +58,18 @@ const Dashboard = () => {
   const loadAllResumes = useCallback(async () => {
     setIsLoading(true);
     try {
-      const { data } = await api.get("/api/users/resumes", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const { data } = await api.get("/api/users/resumes");
       setAllResumes(data.resumes || []);
     } catch (err) {
       handleAxiosError(err);
     } finally {
       setIsLoading(false);
     }
-  }, [token]);
+  }, []);
   const createResume = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     try {
-      const { data } = await api.post(
-        "/api/resumes/create",
-        { title },
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
+      const { data } = await api.post("/api/resumes/create", { title });
       setAllResumes((p) => [...p, data.resume]);
       setTitle("");
       setShowCreateResume(false);
@@ -93,11 +87,10 @@ const Dashboard = () => {
         return;
       }
       const resumeText = await pdfToText(resume);
-      const { data } = await api.post(
-        "/api/ai/upload-resume",
-        { title, resumeText },
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
+      const { data } = await api.post("/api/ai/upload-resume", {
+        title,
+        resumeText,
+      });
       setTitle("");
       setResume(null);
       setShowUploadResume(false);
@@ -111,11 +104,10 @@ const Dashboard = () => {
   const editTitle = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     try {
-      const { data } = await api.put(
-        "/api/resumes/update",
-        { resumeId: editResumeId, resumeData: { title } },
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
+      const { data } = await api.put("/api/resumes/update", {
+        resumeId: editResumeId,
+        resumeData: { title },
+      });
       setAllResumes((p) =>
         p.map((r) => (r._id === editResumeId ? { ...r, title } : r)),
       );
@@ -129,9 +121,7 @@ const Dashboard = () => {
   const deleteResume = async (id: string) => {
     try {
       if (!window.confirm("Delete this resume? This cannot be undone.")) return;
-      const { data } = await api.delete(`/api/resumes/delete/${id}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const { data } = await api.delete(`/api/resumes/delete/${id}`);
       setAllResumes((p) => p.filter((r) => r._id !== id));
       toast.success(data.message);
     } catch (err) {
